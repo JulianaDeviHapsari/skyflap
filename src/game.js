@@ -1,18 +1,24 @@
 // Input, game loop, and drawing.
 (function () {
   const { CONFIG, createPlayer } = window.SkyFlapPlayer;
+  const { createObstacles } = window.SkyFlapObstacles;
   const canvas = document.getElementById('game');
   const resetButton = document.getElementById('reset');
   const ctx = canvas.getContext('2d');
   const player = createPlayer();
+  const obstacles = createObstacles(CONFIG.worldWidth, CONFIG.worldHeight);
 
   const STEP = 1 / 120; // fixed time step: same physics on every screen refresh rate
   let lastTime = null;
   let accumulator = 0;
+  let gameOver = false; // true once the player hits an obstacle
   const showHitbox = new URLSearchParams(location.search).has('debug');
 
+  // Starts a new run: player back at the start, no obstacles, score 0.
   function reset() {
     player.reset();
+    obstacles.reset();
+    gameOver = false;
     accumulator = 0;
   }
 
@@ -41,6 +47,10 @@
   function draw() {
     ctx.fillStyle = '#8ecae6';
     ctx.fillRect(0, 0, CONFIG.worldWidth, CONFIG.worldHeight);
+    ctx.fillStyle = '#023047';
+    for (const rect of obstacles.getRects()) {
+      ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+    }
 
     const box = player.getHitbox();
 
@@ -67,8 +77,12 @@
     }
     lastTime = time;
 
-    while (accumulator >= STEP) {
+    // After a hit, nothing moves until reset() starts a new run.
+    while (!gameOver && accumulator >= STEP) {
       player.update(STEP);
+      const box = player.getHitbox();
+      obstacles.update(STEP, box.x);
+      if (obstacles.hits(box)) gameOver = true;
       accumulator -= STEP;
     }
 
@@ -76,11 +90,13 @@
     requestAnimationFrame(frame);
   }
 
-  // Read-only access for later features (obstacles, scoring, collisions).
+  // Read-only access for later features (game screens, score display). See the README.
   window.SkyFlap = Object.freeze({
     getPosition: player.getPosition,
     getHitbox: player.getHitbox,
     getVelocity: player.getVelocity,
+    getScore: obstacles.getScore,
+    isGameOver: () => gameOver,
     reset,
   });
 
