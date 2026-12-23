@@ -11,6 +11,7 @@
   const STEP = 1 / 120; // fixed time step: same physics on every screen refresh rate
   let lastTime = null;
   let accumulator = 0;
+  let started = false; // false until the first run starts, while the start screen shows
   let gameOver = false; // true once the player hits an obstacle
   const showHitbox = new URLSearchParams(location.search).has('debug');
 
@@ -18,6 +19,7 @@
   function reset() {
     player.reset();
     obstacles.reset();
+    started = true;
     gameOver = false;
     accumulator = 0;
   }
@@ -26,14 +28,16 @@
   canvas.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     event.preventDefault();
+    resetButton.blur(); // preventDefault keeps focus on Reset, so the next Space would restart the run
     player.boost();
   });
 
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space') {
-      if (event.target === resetButton) return; // let Space press the focused button
+      if (event.target instanceof HTMLButtonElement) return; // let Space press the focused button
       event.preventDefault(); // stop page scrolling
-      if (!event.repeat) player.boost(); // holding Space boosts only once
+      if (!started) reset(); // on the start screen, Space starts the first run, like Play
+      else if (!event.repeat) player.boost(); // holding Space boosts only once
     } else if (event.code === 'KeyR' && !event.repeat) {
       reset();
     }
@@ -77,8 +81,8 @@
     }
     lastTime = time;
 
-    // After a hit, nothing moves until reset() starts a new run.
-    while (!gameOver && accumulator >= STEP) {
+    // Nothing moves before the first run, or after a hit until reset() starts a new run.
+    while (started && !gameOver && accumulator >= STEP) {
       player.update(STEP);
       const box = player.getHitbox();
       obstacles.update(STEP, box.x);
@@ -90,12 +94,13 @@
     requestAnimationFrame(frame);
   }
 
-  // Read-only access for later features (game screens, score display). See the README.
+  // Read-only access for the game screens (src/screens.js) and later features. See the README.
   window.SkyFlap = Object.freeze({
     getPosition: player.getPosition,
     getHitbox: player.getHitbox,
     getVelocity: player.getVelocity,
     getScore: obstacles.getScore,
+    isStarted: () => started,
     isGameOver: () => gameOver,
     reset,
   });

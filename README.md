@@ -16,12 +16,14 @@ python -m http.server 8000
 
 | Action | Input |
 | --- | --- |
+| Start | Play button, or Space on the start screen |
 | Boost | Tap or click the game area, or press Space |
+| Play again | Play Again button on the game over screen |
 | Reset | Reset button or R key |
 
 Each press gives one boost. Holding Space does not repeat it.
 
-Fly through the openings between the obstacles. Each obstacle you pass scores one point. Touching an obstacle ends the run, and Reset starts a new one.
+Press Play, then fly through the openings between the obstacles. Each obstacle you pass scores one point, shown at the top. Touching an obstacle ends the run and shows your final score. Play Again starts a new run at 0.
 
 ## Test
 
@@ -33,17 +35,19 @@ npm test
 
 ### Manual
 
-If a run has ended (everything stopped), press R to start a new one before the next step.
+If a run ends before you finish a step, press Play Again (or R) to start a new one.
 
-1. Open `index.html`. The glider falls and stops at the bottom. When the first obstacle reaches it, the run ends and everything stops.
-2. Click the game area once. The glider boosts up once, then falls.
-3. Press Space once, then hold it. Each new press gives exactly one boost.
-4. On a phone or in device emulation, tap once. It gives one boost.
-5. Press Reset (or R). The glider returns to its start and begins falling from zero velocity.
-6. Add `?debug` to the URL to see the hitbox.
-7. Pass an obstacle: boost through one opening, then type `SkyFlap.getScore()` in the browser console. It returns `1`. Each obstacle passed adds exactly one point.
-8. Hit an obstacle: stop boosting and let one reach the glider. Everything stops, boosting does nothing, and `SkyFlap.isGameOver()` returns `true`.
-9. Restart: press Reset (or R). The obstacles are cleared, the glider is back at its start, and everything moves again. To check the numbers, run `SkyFlap.reset(); [SkyFlap.getScore(), SkyFlap.isGameOver()]` in the console. It returns `[0, false]`. Keep the restart and the check on one line: without boosting, the new run ends again within two seconds.
+1. Start screen: open `index.html`. It shows how to play with touch and keyboard, and a Play button. Nothing moves yet.
+2. Play: click or tap Play, or press Space. The start screen closes, the score at the top shows `0`, and the glider starts to fall.
+3. Click the game area once. The glider boosts up once, then falls.
+4. Press Space once, then hold it. Each new press gives exactly one boost.
+5. On a phone or in device emulation, tap the game once. It gives one boost.
+6. Live score: fly through an opening. The score at the top goes up by exactly one for each obstacle passed.
+7. Game Over: stop boosting and let an obstacle reach the glider. Everything stops, and the game over screen shows the final score, the same number the live score showed.
+8. Play Again: press Play Again. The obstacles are cleared, the glider is back at its start, and the score shows `0`.
+9. Press Reset (or R) at any time. A new run starts at score `0`.
+10. Add `?debug` to the URL to see the hitbox.
+11. Phone and desktop: in device emulation at 375 px wide and in a desktop window, the buttons are easy to tap or click and the score is easy to read.
 
 ## Reading the player's position and hitbox
 
@@ -53,7 +57,7 @@ In the browser, use the global `window.SkyFlap` object:
 SkyFlap.getPosition(); // { x, y }
 SkyFlap.getHitbox();   // { x, y, width, height }
 SkyFlap.getVelocity(); // number, px per second (negative = up)
-SkyFlap.reset();       // back to the starting state
+SkyFlap.reset();       // starts a new run from the starting state
 ```
 
 - Coordinates are canvas pixels in a 360 x 540 world. The origin is the top-left corner and `y` increases downward.
@@ -74,27 +78,30 @@ hits(SkyFlap.getHitbox(), { x: 200, y: 0, width: 50, height: 180 });
 
 ## Score, game over and restart
 
-For the game screens (Part 3), `window.SkyFlap` also has:
+`window.SkyFlap` also has these. The game screens in `src/screens.js` use them:
 
 ```js
+SkyFlap.isStarted();  // false until the first run starts, while the start screen shows
 SkyFlap.getScore();   // number of obstacles passed in this run
 SkyFlap.isGameOver(); // true once the player's hitbox touches an obstacle
 SkyFlap.reset();      // new run: player at the start, no obstacles, score 0
 ```
 
+- Nothing moves until the first `reset()`. Play, Play Again, Reset, the R key, and Space on the start screen all call it.
 - A point is scored when an obstacle's right edge moves past the player's left edge, once per obstacle.
 - The run ends the moment the hitbox overlaps an obstacle. After that nothing moves and boosts do nothing until `reset()` is called.
-- There are no events. Read `getScore()` and `isGameOver()` each frame, for example in your own `requestAnimationFrame` loop, and switch screens when `isGameOver()` becomes `true`.
+- There are no events. `src/screens.js` reads `isStarted()`, `getScore()` and `isGameOver()` every frame and shows the matching screen.
 - The obstacle settings (width, gap, spacing, speed) are in `OBSTACLE` at the top of `src/obstacles.js`.
 
 ## Project structure
 
 ```
-index.html            page and canvas
-style.css             layout
+index.html            page, canvas and game screens
+style.css             layout, screens and buttons
 src/player.js         physics, position, hitbox, settings (CONFIG)
 src/obstacles.js      obstacles, collisions, score, settings (OBSTACLE)
 src/game.js           input, game loop, drawing, game over, window.SkyFlap
+src/screens.js        start screen, live score, game over screen
 test/                 automated tests (player.test.js, obstacles.test.js)
 ```
 

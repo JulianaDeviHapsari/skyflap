@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   min-height: 100vh;
@@ -11,22 +12,71 @@ body {
 }
 main { padding: 16px; }
 h1 { margin: 0 0 12px; }
-canvas {
-  display: block;
-  margin: 0 auto;
+
+/* The stage holds the canvas, with the score and the screens on top of it. */
+.stage {
+  position: relative;
   width: min(100%, 360px, 46vh);
   aspect-ratio: 2 / 3;
+  margin: 0 auto;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
   border-radius: 12px;
   touch-action: none;
   user-select: none;
   cursor: pointer;
 }
 button {
+  min-height: 44px; /* big enough to tap on a phone */
   padding: 10px 28px;
   border: 0;
   border-radius: 8px;
   background: #fca311;
+  color: #000; /* iPhones default to blue button text, too faint on orange */
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.live-score {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 700;
+  /* A dark outline keeps the white number readable over sky and obstacles. */
+  text-shadow: -2px -2px 0 #023047, 2px -2px 0 #023047, -2px 2px 0 #023047, 2px 2px 0 #023047;
+  pointer-events: none; /* taps go through to the game */
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-content: safe center; /* on short screens, scroll instead of cutting off the top */
+  gap: 12px;
+  padding: 24px;
+  overflow: auto;
+  border-radius: 12px;
+  background: rgb(20 33 61 / 0.85);
+}
+.screen h2 { margin: 0; font-size: 1.75rem; }
+.screen p { margin: 0; line-height: 1.4; }
+.screen button {
+  min-height: 48px;
+  margin-top: 8px;
+  font-size: 1.25rem;
+}
+.final { font-size: 1.5rem; font-weight: 700; }
